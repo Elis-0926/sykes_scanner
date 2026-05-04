@@ -164,9 +164,9 @@ function DetailPanel({ coin, onClose }) {
     { label:"TP2", val:a.tp2, color:"#00e87a", pct: pd(a.price,a.tp2), type:"tp2" },
   ].sort((a,b) => b.val - a.val) : [];
 
-  const openFutures = () => window.open(`https://www.binance.com/zh-TC/futures/${base}USDT`, "_blank");
-  const openTV      = () => window.open(`https://www.tradingview.com/chart/?symbol=BINANCE:${base}USDT.P`, "_blank");
-  const openTVSpot  = () => window.open(`https://www.tradingview.com/chart/?symbol=BINANCE:${base}USDT`, "_blank");
+  const futuresUrl  = `https://www.binance.com/zh-TC/futures/${base}USDT`;
+  const tvUrl       = `https://www.tradingview.com/chart/?symbol=BINANCE:${base}USDT.P`;
+  const tvSpotUrl   = `https://www.tradingview.com/chart/?symbol=BINANCE:${base}USDT`;
 
   return (
     <>
@@ -246,23 +246,23 @@ function DetailPanel({ coin, onClose }) {
 
           {/* Action buttons */}
           <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:8, marginBottom:12 }}>
-            <button onClick={openFutures}
-              style={{ padding:"10px 8px", background:"rgba(240,185,11,0.12)", border:"1px solid rgba(240,185,11,0.3)", color:"#f0b90b", fontFamily:"'JetBrains Mono',monospace", fontSize:11, borderRadius:8, cursor:"pointer" }}>
+            <a href={futuresUrl} target="_blank" rel="noreferrer"
+              style={{ padding:"10px 8px", background:"rgba(240,185,11,0.12)", border:"1px solid rgba(240,185,11,0.3)", color:"#f0b90b", fontFamily:"'JetBrains Mono',monospace", fontSize:11, borderRadius:8, cursor:"pointer", textDecoration:"none", display:"flex", alignItems:"center", justifyContent:"center" }}>
               幣安合約 ↗
-            </button>
-            <button onClick={openTV}
-              style={{ padding:"10px 8px", background:"rgba(33,150,243,0.10)", border:"1px solid rgba(33,150,243,0.25)", color:"#64b5f6", fontFamily:"'JetBrains Mono',monospace", fontSize:11, borderRadius:8, cursor:"pointer" }}>
+            </a>
+            <a href={tvUrl} target="_blank" rel="noreferrer"
+              style={{ padding:"10px 8px", background:"rgba(33,150,243,0.10)", border:"1px solid rgba(33,150,243,0.25)", color:"#64b5f6", fontFamily:"'JetBrains Mono',monospace", fontSize:11, borderRadius:8, cursor:"pointer", textDecoration:"none", display:"flex", alignItems:"center", justifyContent:"center" }}>
               TV 合約圖 ↗
-            </button>
+            </a>
             <button onClick={() => setShowCalc(true)}
               style={{ padding:"10px 8px", background:`${ds.color}15`, border:`1px solid ${ds.color}40`, color:ds.color, fontFamily:"'JetBrains Mono',monospace", fontSize:11, borderRadius:8, cursor:"pointer" }}>
               槓桿計算 ⚡
             </button>
           </div>
-          <button onClick={openTVSpot}
-            style={{ width:"100%", padding:"9px", background:"rgba(30,58,95,0.3)", border:"1px solid #1e3a5f", color:"#5a8aaa", fontFamily:"'JetBrains Mono',monospace", fontSize:11, borderRadius:8, cursor:"pointer" }}>
+          <a href={tvSpotUrl} target="_blank" rel="noreferrer"
+            style={{ width:"100%", padding:"9px", background:"rgba(30,58,95,0.3)", border:"1px solid #1e3a5f", color:"#5a8aaa", fontFamily:"'JetBrains Mono',monospace", fontSize:11, borderRadius:8, cursor:"pointer", textDecoration:"none", display:"flex", alignItems:"center", justifyContent:"center" }}>
             TV 現貨圖 ↗
-          </button>
+          </a>
         </div>
       </div>
     </>
@@ -326,11 +326,6 @@ export default function SykesScanner() {
 
   const longCount  = coins.filter(c => c._a.direction === "LONG").length;
   const shortCount = coins.filter(c => c._a.direction === "SHORT").length;
-
-  const openFuturesDirect = (e, symbol) => {
-    e.stopPropagation();
-    window.open(`https://www.binance.com/zh-TC/futures/${symbol}`, "_blank");
-  };
 
   return (
     <div style={{ background:"#04070d", minHeight:"100vh", fontFamily:"'JetBrains Mono','Courier New',monospace", color:"#c8d8e8" }}>
@@ -456,13 +451,14 @@ export default function SykesScanner() {
 
             {/* Action buttons */}
             <div style={{ display:"flex", gap:4 }} onClick={e=>e.stopPropagation()}>
-              <button className="fut-btn" onClick={e => openFuturesDirect(e, c.symbol)}>
+              <a href={`https://www.binance.com/zh-TC/futures/${c.symbol}`} target="_blank" rel="noreferrer"
+                className="fut-btn" style={{ textDecoration:"none", display:"flex", alignItems:"center" }}>
                 合約 ↗
-              </button>
-              <button onClick={e => { e.stopPropagation(); window.open(`https://www.tradingview.com/chart/?symbol=BINANCE:${base}USDT.P`,"_blank"); }}
-                style={{ background:"rgba(33,150,243,0.08)", border:"1px solid rgba(33,150,243,0.2)", color:"#64b5f6", padding:"3px 7px", borderRadius:4, fontFamily:"inherit", fontSize:9, cursor:"pointer" }}>
+              </a>
+              <a href={`https://www.tradingview.com/chart/?symbol=BINANCE:${base}USDT.P`} target="_blank" rel="noreferrer"
+                style={{ background:"rgba(33,150,243,0.08)", border:"1px solid rgba(33,150,243,0.2)", color:"#64b5f6", padding:"3px 7px", borderRadius:4, fontFamily:"inherit", fontSize:9, cursor:"pointer", textDecoration:"none", display:"flex", alignItems:"center" }}>
                 TV ↗
-              </button>
+              </a>
             </div>
           </div>
         );
