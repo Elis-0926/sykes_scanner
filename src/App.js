@@ -328,10 +328,12 @@ export default function SykesScanner() {
   const shortCount = coins.filter(c => c._a.direction === "SHORT").length;
 
   return (
-    <div style={{ background:"#04070d", minHeight:"100vh", fontFamily:"'JetBrains Mono','Courier New',monospace", color:"#c8d8e8" }}>
+    <div style={{ background:"#04070d", minHeight:"100vh", width:"100%", fontFamily:"'JetBrains Mono','Courier New',monospace", color:"#c8d8e8" }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&display=swap');
-        * { box-sizing:border-box; margin:0; padding:0; }
+        *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+        html, body, #root { background:#04070d !important; min-height:100%; width:100%; }
+        body { overflow-x:hidden; }
         ::-webkit-scrollbar { width:3px; } ::-webkit-scrollbar-track { background:#040710; } ::-webkit-scrollbar-thumb { background:#1a3050; }
         .row { transition:background 0.12s; cursor:pointer; }
         .row:hover { background:rgba(20,45,80,0.45) !important; }
