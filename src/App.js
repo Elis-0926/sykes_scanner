@@ -4,10 +4,11 @@ import { useState, useEffect, useCallback } from "react";
 async function fetchKlines(symbol) {
   try {
     const res = await fetch(
-      `/api/binance?path=/api/v3/klines&symbol=${symbol}&interval=1h&limit=8`
+      `/api/binance?path=/fapi/v1/klines&symbol=${symbol}&interval=1h&limit=8`
     );
     if (!res.ok) return null;
     const data = await res.json();
+    if (!Array.isArray(data)) return null;
     // [openTime, open, high, low, close, volume, ...]
     return data.map(k => ({
       open:   parseFloat(k[1]),
@@ -292,8 +293,10 @@ export default function SykesScanner() {
 
     try {
       // 1. 抓 24h 基本資料
-      const res  = await fetch("/api/binance?path=/api/v3/ticker/24hr");
+      const res  = await fetch("/api/binance?path=/fapi/v1/ticker/24hr");
+      if (!res.ok) throw new Error(`API ${res.status}`);
       const data = await res.json();
+      if (!Array.isArray(data)) throw new Error("資料格式錯誤");
 
       // 2. 篩選 USDT 幣種，先用 24h 基本條件預過濾（節省 API 呼叫）
       const candidates = data
