@@ -1,10 +1,10 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 
 // ─── 抓單幣 1小時 K 線（最近 8 根）────────────────────────────────────────────
 async function fetchKlines(symbol) {
   try {
     const res = await fetch(
-      `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=1h&limit=8`
+      `/api/binance?path=/api/v3/klines&symbol=${symbol}&interval=1h&limit=8`
     );
     if (!res.ok) return null;
     const data = await res.json();
@@ -22,18 +22,15 @@ async function fetchKlines(symbol) {
 // ─── 早期動能分析 ─────────────────────────────────────────────────────────────
 function analyzeEarly(ticker, klines) {
   const price  = parseFloat(ticker.lastPrice);
-  const high24 = parseFloat(ticker.highPrice);
-  const low24  = parseFloat(ticker.lowPrice);
   const pct24  = parseFloat(ticker.priceChangePercent);
   const vol24  = parseFloat(ticker.quoteVolume);
 
   if (!klines || klines.length < 4) return null;
 
   // 計算各時段漲跌
-  const cur  = klines[klines.length - 1]; // 最新這根（進行中）
-  const h1   = klines[klines.length - 2]; // 1小時前完成的
-  const h2   = klines[klines.length - 3]; // 2小時前
-  const h4   = klines[klines.length - 5]; // 4小時前
+  const cur  = klines[klines.length - 1];
+  const h1   = klines[klines.length - 2];
+  const h4   = klines[klines.length - 5];
 
   const pct1h  = ((cur.close - h1.close) / h1.close) * 100;  // 近1小時漲幅
   const pct4h  = ((cur.close - h4.close) / h4.close) * 100;  // 近4小時漲幅
@@ -130,12 +127,6 @@ const fp = n => {
   if (v >= 0.01) return v.toFixed(5);
   return v.toFixed(6);
 };
-const fv = n => {
-  if (n >= 1e9) return (n/1e9).toFixed(1)+"B";
-  if (n >= 1e6) return (n/1e6).toFixed(1)+"M";
-  if (n >= 1e3) return (n/1e3).toFixed(1)+"K";
-  return n.toFixed(0);
-};
 const pd = (a,b) => (((b-a)/a)*100).toFixed(2);
 
 const DIR = {
@@ -153,7 +144,6 @@ const QUALITY = {
 function DetailPanel({ coin, onClose }) {
   const [cap, setCap] = useState(1000);
   const [lev, setLev] = useState(3);
-  const [showCalc, setShowCalc] = useState(false);
   if (!coin) return null;
   const a    = coin._a;
   const ds   = DIR[a.direction];
@@ -294,7 +284,6 @@ export default function SykesScanner() {
   const [search, setSearch]         = useState("");
   const [sortBy, setSortBy]         = useState("quality");
   const [selected, setSelected]     = useState(null);
-  const abortRef = useRef(null);
 
   const fetchData = useCallback(async () => {
     if (scanning) return;
@@ -303,7 +292,7 @@ export default function SykesScanner() {
 
     try {
       // 1. 抓 24h 基本資料
-      const res  = await fetch("https://api.binance.com/api/v3/ticker/24hr");
+      const res  = await fetch("/api/binance?path=/api/v3/ticker/24hr");
       const data = await res.json();
 
       // 2. 篩選 USDT 幣種，先用 24h 基本條件預過濾（節省 API 呼叫）
@@ -348,7 +337,7 @@ export default function SykesScanner() {
     }
   }, [scanning]);
 
-  useEffect(() => { fetchData(); const iv = setInterval(fetchData, 60000); return ()=>clearInterval(iv); }, []);
+  useEffect(() => { fetchData(); const iv = setInterval(fetchData, 60000); return ()=>clearInterval(iv); }, [fetchData]);
   useEffect(() => { const t = setInterval(()=>setCountdown(c=>c>0?c-1:60),1000); return ()=>clearInterval(t); }, [lastUpdate]);
 
   const qualityOrder = { A:0, B:1, C:2 };
@@ -434,7 +423,7 @@ export default function SykesScanner() {
         <div style={{ fontSize:10, color:"#ff3d6b" }}>▼ 做空 <span style={{fontSize:14,fontWeight:700}}>{counts.short}</span></div>
         <div style={{ fontSize:10, color:"#ffd700" }}>🚀 突破 <span style={{fontSize:14,fontWeight:700}}>{counts.break}</span></div>
         <div style={{ flex:1 }} />
-        <div style={{ fontSize:9, color:"#1a3a5a", background:"rgba(0,232,122,0.06)", border:"1px solid rgba(0,232,122,0.15)", padding:"3px 10px", borderRadius:20, color:"#00aa55" }}>
+        <div style={{ fontSize:9, background:"rgba(0,232,122,0.06)", border:"1px solid rgba(0,232,122,0.15)", padding:"3px 10px", borderRadius:20, color:"#00aa55" }}>
           偵測 1h 動能剛啟動 · 非追高訊號
         </div>
       </div>
