@@ -180,14 +180,14 @@ function DetailPanel({coin,onClose}){
   );
 }
 
-const INTERVALS=[{key:"5m",label:"5分"},{key:"15m",label:"15分"},{key:"1h",label:"1小時"},{key:"4h",label:"4小時"}];
+const INTERVALS=[{key:"1m",label:"1分"},{key:"5m",label:"5分"},{key:"15m",label:"15分"},{key:"1h",label:"1小時"},{key:"4h",label:"4小時"}];
 const EXCLUDE=["BTCUSDT","ETHUSDT","USDCUSDT","BUSDUSDT","TUSDUSDT","FDUSDUSDT"];
 
 export default function SykesScanner(){
   const [coins,setCoins]=useState([]), [loading,setLoading]=useState(true);
   const [scanning,setScanning]=useState(false), [progress,setProgress]=useState(0);
   const [error,setError]=useState(null), [lastUpdate,setLastUpdate]=useState(null);
-  const [countdown,setCountdown]=useState(20), [tfKey,setTfKey]=useState("15m");
+  const [countdown,setCountdown]=useState(30), [tfKey,setTfKey]=useState("1m");
   const [filter,setFilter]=useState("all"), [search,setSearch]=useState("");
   const [sortBy,setSortBy]=useState("quality"), [selected,setSelected]=useState(null);
 
@@ -218,14 +218,14 @@ export default function SykesScanner(){
         setProgress(Math.round(((i+5)/candidates.length)*100));
         await sleep(80);
       }
-      setCoins(results);setLastUpdate(new Date());setCountdown(20);
+      setCoins(results);setLastUpdate(new Date());setCountdown(30);
     }catch(e){setError(e.message);}
     finally{setLoading(false);setScanning(false);}
   },[scanning]);
 
   useEffect(()=>{
     runScan(tfKey);
-    const iv=setInterval(()=>{if(document.visibilityState==="visible")runScan(tfKey);},20000);
+    const iv=setInterval(()=>{if(document.visibilityState==="visible")runScan(tfKey);},30000);
     return()=>clearInterval(iv);
   },[tfKey]); // eslint-disable-line
 
