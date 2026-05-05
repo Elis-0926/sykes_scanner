@@ -22,7 +22,7 @@ async function fetchWithRetry(url, retries = 3) {
 async function fetchKlines(symbol) {
   try {
     const data = await fetchWithRetry(
-      `https://fapi.binance.com/fapi/v1/klines?symbol=${symbol}&interval=1h&limit=8`
+      `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=1h&limit=8`
     );
     if (!data || !Array.isArray(data)) return null;
     // [openTime, open, high, low, close, volume, ...]
@@ -313,7 +313,7 @@ export default function SykesScanner() {
     setProgress(0);
 
     try {
-      const data = await fetchWithRetry("https://fapi.binance.com/fapi/v1/ticker/24hr");
+      const data = await fetchWithRetry("https://api.binance.com/api/v3/ticker/24hr");
       if (!data || !Array.isArray(data)) throw new Error("API error");
 
       const candidates = data
