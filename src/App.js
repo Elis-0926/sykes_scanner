@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 
 // ─── 抓單幣 1小時 K 線（最近 8 根）────────────────────────────────────────────
 async function fetchWithRetry(url, retries = 3) {
@@ -302,60 +302,81 @@ export default function SykesScanner() {
   const [sortBy, setSortBy]         = useState("quality");
   const [selected, setSelected]     = useState(null);
 
-  const fetchData = useCallback(async () => {
-    if (scanning) return;
+  // 用 ref 追蹤掃描狀態，避免 stale closure 問題
+  const scanningRef = useRef(false);
+  const coinsRef    = useRef([]);
+
+  const runScan = useCallback(async () => {
+    if (scanningRef.current) return;
+    scanningRef.current = true;
     setScanning(true);
     setProgress(0);
 
     try {
-      // 1. 抓 24h 基本資料
       const data = await fetchWithRetry("https://fapi.binance.com/fapi/v1/ticker/24hr");
-      if (!data || !Array.isArray(data)) throw new Error("無法取得市場資料");
+      if (!data || !Array.isArray(data)) throw new Error("API error");
 
-      // 2. 篩選 USDT 幣種，先用 24h 基本條件預過濾（節省 API 呼叫）
       const candidates = data
         .filter(t =>
           t.symbol.endsWith("USDT") &&
           !/UP|DOWN|BEAR|BULL/.test(t.symbol) &&
           parseFloat(t.quoteVolume) >= 5_000_000 &&
-          Math.abs(parseFloat(t.priceChangePercent)) >= 1  // 至少有點動
+          Math.abs(parseFloat(t.priceChangePercent)) >= 1
         )
         .sort((a,b) => Math.abs(parseFloat(b.priceChangePercent)) - Math.abs(parseFloat(a.priceChangePercent)))
-        .slice(0, 80); // 減少到 80 個候選，避免限速
+        .slice(0, 60);
 
-      // 逐一抓 1h K 線（每批 5 個，間隔 300ms）
       const results = [];
-      const batchSize = 5;
+      const batchSize = 4;
       for (let i = 0; i < candidates.length; i += batchSize) {
         const batch = candidates.slice(i, i + batchSize);
         const batchResults = await Promise.all(
           batch.map(async t => {
-            const klines = await fetchKlines(t.symbol);
-            const a = analyzeEarly(t, klines);
-            if (!a || a.direction === "NEUTRAL") return null;
-            return { ...t, _a: a };
+            try {
+              const klines = await fetchKlines(t.symbol);
+              const a = analyzeEarly(t, klines);
+              if (!a || a.direction === "NEUTRAL") return null;
+              return { ...t, _a: a };
+            } catch { return null; }
           })
         );
         results.push(...batchResults.filter(Boolean));
-        setProgress(Math.round(((i + batchSize) / candidates.length) * 100));
-        await new Promise(r => setTimeout(r, 300)); // 增加到 300ms 間隔
+        setProgress(Math.min(99, Math.round(((i + batchSize) / candidates.length) * 100)));
+        if (results.length > 0) {
+          coinsRef.current = [...results];
+          setCoins([...results]);
+        }
+        await new Promise(r => setTimeout(r, 400));
       }
 
+      coinsRef.current = results;
       setCoins(results);
       setLastUpdate(new Date());
-      setCountdown(60);
       setError(null);
-    } catch (e) {
-      setError("無法連接幣安 API");
+    } catch {
+      if (coinsRef.current.length === 0) {
+        setError("幣安 API 暫時無法連接，將自動重試");
+      }
     } finally {
       setLoading(false);
-      setScanning(false);
       setProgress(100);
+      setScanning(false);
+      scanningRef.current = false;
     }
-  }, [scanning]);
+  }, []); // 空依賴，不會因狀態變化重新創建
 
-  useEffect(() => { fetchData(); const iv = setInterval(fetchData, 60000); return ()=>clearInterval(iv); }, [fetchData]);
-  useEffect(() => { const t = setInterval(()=>setCountdown(c=>c>0?c-1:60),1000); return ()=>clearInterval(t); }, [lastUpdate]);
+  // 啟動掃描 + 定時60秒
+  useEffect(() => {
+    runScan();
+    const iv = setInterval(runScan, 60000);
+    return () => clearInterval(iv);
+  }, [runScan]);
+
+  // 倒數計時
+  useEffect(() => {
+    const t = setInterval(() => setCountdown(c => c > 0 ? c - 1 : 60), 1000);
+    return () => clearInterval(t);
+  }, [lastUpdate]);
 
   const qualityOrder = { A:0, B:1, C:2 };
   const filtered = coins
@@ -419,7 +440,7 @@ export default function SykesScanner() {
             <span style={{ display:"inline-block", width:7, height:7, borderRadius:"50%", background:"#00cc66", animation:"blink 2s infinite" }} />
             <span style={{ color:"#2a5a7a", fontSize:10 }}>{lastUpdate?.toLocaleTimeString()} · {countdown}s</span>
           </> : null}
-          <button onClick={fetchData} disabled={scanning}
+          <button onClick={runScan} disabled={scanning}
             style={{ background:"rgba(20,45,80,0.5)", border:"1px solid #0e2030", color: scanning?"#2a4a6a":"#5a8aaa", padding:"5px 14px", borderRadius:5, fontFamily:"inherit", fontSize:11, cursor: scanning?"not-allowed":"pointer" }}>
             {scanning ? "掃描中..." : "↻ 掃描"}
           </button>
