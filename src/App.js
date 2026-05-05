@@ -373,19 +373,19 @@ export default function SykesScanner() {
     return () => document.removeEventListener("visibilitychange", handleVisibility);
   }, [runScan]);
 
-  // 啟動掃描 + 每 30 秒自動掃
+  // 啟動掃描 + 每 20 秒自動掃
   useEffect(() => {
-    runScan(); // 立即執行第一次
+    runScan();
     const iv = setInterval(() => {
       if (document.visibilityState === "visible") runScan();
-    }, 30000);
+    }, 20000);
     return () => clearInterval(iv);
   }, [runScan]);
 
-  // 倒數計時（掃完後從 30 開始倒）
-  const [countdown, setCountdown] = useState(30);
+  // 倒數計時（掃完後從 20 開始倒）
+  const [countdown, setCountdown] = useState(20);
   useEffect(() => {
-    if (lastUpdate) setCountdown(30);
+    if (lastUpdate) setCountdown(20);
   }, [lastUpdate]);
   useEffect(() => {
     const t = setInterval(() => setCountdown(c => c > 0 ? c - 1 : 0), 1000);
