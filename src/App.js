@@ -296,7 +296,6 @@ export default function SykesScanner() {
   const [progress, setProgress]     = useState(0);
   const [error, setError]           = useState(null);
   const [lastUpdate, setLastUpdate] = useState(null);
-  const [countdown, setCountdown]   = useState(60);
   const [filter, setFilter]         = useState("A");
   const [search, setSearch]         = useState("");
   const [sortBy, setSortBy]         = useState("quality");
@@ -368,28 +367,30 @@ export default function SykesScanner() {
   // 分頁在背景時暫停掃描
   useEffect(() => {
     const handleVisibility = () => {
-      if (document.visibilityState === "visible") {
-        runScan(); // 切回前景立即掃一次
-      }
+      if (document.visibilityState === "visible") runScan();
     };
     document.addEventListener("visibilitychange", handleVisibility);
     return () => document.removeEventListener("visibilitychange", handleVisibility);
   }, [runScan]);
 
-  // 啟動掃描 + 定時60秒（只在前景運行）
+  // 啟動掃描 + 每 30 秒自動掃
   useEffect(() => {
-    runScan();
+    runScan(); // 立即執行第一次
     const iv = setInterval(() => {
       if (document.visibilityState === "visible") runScan();
-    }, 60000);
+    }, 30000);
     return () => clearInterval(iv);
   }, [runScan]);
 
-  // 倒數計時
+  // 倒數計時（掃完後從 30 開始倒）
+  const [countdown, setCountdown] = useState(30);
   useEffect(() => {
-    const t = setInterval(() => setCountdown(c => c > 0 ? c - 1 : 60), 1000);
-    return () => clearInterval(t);
+    if (lastUpdate) setCountdown(30);
   }, [lastUpdate]);
+  useEffect(() => {
+    const t = setInterval(() => setCountdown(c => c > 0 ? c - 1 : 0), 1000);
+    return () => clearInterval(t);
+  }, []);
 
   const qualityOrder = { A:0, B:1, C:2 };
   const filtered = coins
