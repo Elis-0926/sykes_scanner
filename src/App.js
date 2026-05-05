@@ -4,9 +4,11 @@ import { useState, useEffect, useCallback, useRef } from "react";
 async function fetchWithRetry(url, retries = 3) {
   for (let i = 0; i < retries; i++) {
     try {
-      const res = await fetch(url);
+      const res = await fetch(url, { 
+        headers: { "Accept": "application/json" },
+        mode: "cors"
+      });
       if (res.status === 429) {
-        // 被限速，等 2 秒再試
         await new Promise(r => setTimeout(r, 2000));
         continue;
       }
@@ -22,7 +24,7 @@ async function fetchWithRetry(url, retries = 3) {
 async function fetchKlines(symbol) {
   try {
     const data = await fetchWithRetry(
-      `https://fapi.binance.com/api/v3/klines?symbol=${symbol}&interval=1h&limit=8`
+      `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=1h&limit=8`
     );
     if (!data || !Array.isArray(data)) return null;
     // [openTime, open, high, low, close, volume, ...]
@@ -310,18 +312,17 @@ export default function SykesScanner() {
     setProgress(0);
 
     try {
-      const data = await fetchWithRetry("https://fapi.binance.com/api/v3/ticker/24hr");
+      const data = await fetchWithRetry("https://api.binance.com/api/v3/ticker/24hr");
       if (!data || !Array.isArray(data)) throw new Error("API error");
 
       const candidates = data
         .filter(t =>
           t.symbol.endsWith("USDT") &&
           !/UP|DOWN|BEAR|BULL/.test(t.symbol) &&
-          parseFloat(t.quoteVolume) >= 3_000_000 &&     // 放寬量能門檻
-          Math.abs(parseFloat(t.priceChangePercent)) >= 0.5  // 放寬漲跌幅
+          parseFloat(t.quoteVolume) >= 1_000_000   // 只保留最低流動性門檻
         )
-        .sort((a,b) => Math.abs(parseFloat(b.priceChangePercent)) - Math.abs(parseFloat(a.priceChangePercent)))
-        .slice(0, 100); // 增加候選數量
+        .sort((a,b) => parseFloat(b.quoteVolume) - parseFloat(a.quoteVolume)) // 依成交量排序
+        .slice(0, 150); // 掃前150個流動性最高的幣
 
       const results = [];
       const batchSize = 4;
