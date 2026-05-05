@@ -365,10 +365,23 @@ export default function SykesScanner() {
     }
   }, []); // 空依賴，不會因狀態變化重新創建
 
-  // 啟動掃描 + 定時60秒
+  // 分頁在背景時暫停掃描
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        runScan(); // 切回前景立即掃一次
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => document.removeEventListener("visibilitychange", handleVisibility);
+  }, [runScan]);
+
+  // 啟動掃描 + 定時60秒（只在前景運行）
   useEffect(() => {
     runScan();
-    const iv = setInterval(runScan, 60000);
+    const iv = setInterval(() => {
+      if (document.visibilityState === "visible") runScan();
+    }, 60000);
     return () => clearInterval(iv);
   }, [runScan]);
 
