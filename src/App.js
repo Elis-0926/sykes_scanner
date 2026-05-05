@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 async function fetchKlines(symbol) {
   try {
     const res = await fetch(
-      `/api/binance?path=/fapi/v1/klines&symbol=${symbol}&interval=1h&limit=8`
+      `https://fapi.binance.com/fapi/v1/klines?symbol=${symbol}&interval=1h&limit=8`
     );
     if (!res.ok) return null;
     const data = await res.json();
@@ -293,7 +293,7 @@ export default function SykesScanner() {
 
     try {
       // 1. 抓 24h 基本資料
-      const res  = await fetch("/api/binance?path=/fapi/v1/ticker/24hr");
+      const res  = await fetch("https://fapi.binance.com/fapi/v1/ticker/24hr");
       if (!res.ok) throw new Error(`API ${res.status}`);
       const data = await res.json();
       if (!Array.isArray(data)) throw new Error("資料格式錯誤");
