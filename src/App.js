@@ -1,14 +1,30 @@
 import { useState, useEffect, useCallback } from "react";
 
 // ─── 抓單幣 1小時 K 線（最近 8 根）────────────────────────────────────────────
+async function fetchWithRetry(url, retries = 3) {
+  for (let i = 0; i < retries; i++) {
+    try {
+      const res = await fetch(url);
+      if (res.status === 429) {
+        // 被限速，等 2 秒再試
+        await new Promise(r => setTimeout(r, 2000));
+        continue;
+      }
+      if (!res.ok) return null;
+      return await res.json();
+    } catch {
+      if (i < retries - 1) await new Promise(r => setTimeout(r, 1000));
+    }
+  }
+  return null;
+}
+
 async function fetchKlines(symbol) {
   try {
-    const res = await fetch(
+    const data = await fetchWithRetry(
       `https://fapi.binance.com/fapi/v1/klines?symbol=${symbol}&interval=1h&limit=8`
     );
-    if (!res.ok) return null;
-    const data = await res.json();
-    if (!Array.isArray(data)) return null;
+    if (!data || !Array.isArray(data)) return null;
     // [openTime, open, high, low, close, volume, ...]
     return data.map(k => ({
       open:   parseFloat(k[1]),
@@ -293,10 +309,8 @@ export default function SykesScanner() {
 
     try {
       // 1. 抓 24h 基本資料
-      const res  = await fetch("https://fapi.binance.com/fapi/v1/ticker/24hr");
-      if (!res.ok) throw new Error(`API ${res.status}`);
-      const data = await res.json();
-      if (!Array.isArray(data)) throw new Error("資料格式錯誤");
+      const data = await fetchWithRetry("https://fapi.binance.com/fapi/v1/ticker/24hr");
+      if (!data || !Array.isArray(data)) throw new Error("無法取得市場資料");
 
       // 2. 篩選 USDT 幣種，先用 24h 基本條件預過濾（節省 API 呼叫）
       const candidates = data
@@ -307,11 +321,11 @@ export default function SykesScanner() {
           Math.abs(parseFloat(t.priceChangePercent)) >= 1  // 至少有點動
         )
         .sort((a,b) => Math.abs(parseFloat(b.priceChangePercent)) - Math.abs(parseFloat(a.priceChangePercent)))
-        .slice(0, 120); // 取前120個候選
+        .slice(0, 80); // 減少到 80 個候選，避免限速
 
-      // 3. 逐一抓 1h K 線分析（限速：每次 10 個並發）
+      // 逐一抓 1h K 線（每批 5 個，間隔 300ms）
       const results = [];
-      const batchSize = 10;
+      const batchSize = 5;
       for (let i = 0; i < candidates.length; i += batchSize) {
         const batch = candidates.slice(i, i + batchSize);
         const batchResults = await Promise.all(
@@ -324,7 +338,7 @@ export default function SykesScanner() {
         );
         results.push(...batchResults.filter(Boolean));
         setProgress(Math.round(((i + batchSize) / candidates.length) * 100));
-        await new Promise(r => setTimeout(r, 100)); // 避免觸發限速
+        await new Promise(r => setTimeout(r, 300)); // 增加到 300ms 間隔
       }
 
       setCoins(results);
