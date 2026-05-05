@@ -62,26 +62,24 @@ function analyzeEarly(ticker, klines) {
   const rising = klines.slice(-3).every((k, i, arr) => i === 0 || k.close > arr[i-1].close);
 
   // ── 早期做多判斷 ─────────────────────────────────────────────────────────────
-  // 核心：1小時內剛開始動，24小時還沒大漲（代表起漲初期）
   const earlyLong =
-    pct1h >= 1.5 && pct1h <= 8    // 1小時漲幅在合理範圍
-    && pct4h >= 2 && pct4h <= 15  // 4小時有趨勢但未過熱
-    && pct24 < 20                  // 24小時還沒漲太多（不是追高）
-    && volAccel >= 1.5             // 量能加速
-    && vol24 >= 5_000_000;         // 基本流動性
+    pct1h >= 1.0 && pct1h <= 10    // 放寬：1小時漲 1%+
+    && pct4h >= 0.5 && pct4h <= 20 // 放寬：4小時微漲即可
+    && pct24 < 25                   // 24小時未過熱
+    && volAccel >= 1.2              // 放寬：量能加速 1.2x
+    && vol24 >= 3_000_000;          // 放寬：流動性門檻
 
   // 突破型：本根 K 棒突破近8根最高點
   const recent8High = Math.max(...klines.slice(0,-1).map(k => k.high));
-  const breakout    = cur.close > recent8High && volAccel >= 2.0;
+  const breakout    = cur.close > recent8High && volAccel >= 1.5; // 放寬
 
   // ── 早期做空判斷 ─────────────────────────────────────────────────────────────
-  // 急漲後開始衰竭
   const earlyShort =
-    pct1h <= -1.5              // 最近1小時開始跌
-    && pct4h >= 5              // 4小時前有漲
-    && pct24 >= 10             // 24小時已漲不少
+    pct1h <= -1.0              // 放寬：1小時跌 1%
+    && pct4h >= 3              // 4小時前有漲
+    && pct24 >= 8              // 24小時已漲
     && cur.high > h1.high      // 先衝高
-    && cur.close < cur.open;   // 但收陰線（衝高回落）
+    && cur.close < cur.open;   // 但收陰線
 
   // ── 方向 ─────────────────────────────────────────────────────────────────────
   const isLong  = (earlyLong || breakout) && !earlyShort;
@@ -319,11 +317,11 @@ export default function SykesScanner() {
         .filter(t =>
           t.symbol.endsWith("USDT") &&
           !/UP|DOWN|BEAR|BULL/.test(t.symbol) &&
-          parseFloat(t.quoteVolume) >= 5_000_000 &&
-          Math.abs(parseFloat(t.priceChangePercent)) >= 1
+          parseFloat(t.quoteVolume) >= 3_000_000 &&     // 放寬量能門檻
+          Math.abs(parseFloat(t.priceChangePercent)) >= 0.5  // 放寬漲跌幅
         )
         .sort((a,b) => Math.abs(parseFloat(b.priceChangePercent)) - Math.abs(parseFloat(a.priceChangePercent)))
-        .slice(0, 60);
+        .slice(0, 100); // 增加候選數量
 
       const results = [];
       const batchSize = 4;
