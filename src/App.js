@@ -346,6 +346,7 @@ function DetailPanel({ coin, onClose }) {
   const [extraLoading, setExtraLoading] = useState(true);
 
   // Fetch chart + OI + daily klines + BTC when coin changes
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!coin) return;
     let cancelled = false;
