@@ -366,7 +366,12 @@ function DetailPanel({ coin, onClose }) {
         : Promise.resolve(null),
     ]).then(([klines1h, oiHistory, dailyKlines, btcDaily]) => {
       if (!cancelled) {
-        setExtraData({ klines1h, oiHistory, dailyKlines, btcDaily });
+        setExtraData({
+          klines1h:    Array.isArray(klines1h)    ? klines1h    : null,
+          oiHistory:   Array.isArray(oiHistory)   ? oiHistory   : null,
+          dailyKlines: Array.isArray(dailyKlines) ? dailyKlines : null,
+          btcDaily:    Array.isArray(btcDaily)    ? btcDaily    : null,
+        });
         setExtraLoading(false);
       }
     });
