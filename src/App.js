@@ -31,7 +31,8 @@ function analyze(t, frDecimal) {
 
   // ── 1. DIRECTION (2 theory-grounded rules) ────────────────────────────────
   // LONG: price has momentum but hasn't peaked — in pullback zone, vol confirms
-  const isLong  = pct >= 3 && pct < 35
+  // pct < 20: >20% is either chasing territory or a SHORT setup, never a clean LONG
+  const isLong  = pct >= 3 && pct < 20
                && highRatio >= 0.72 && highRatio <= 0.94
                && vol >= 3_000_000;
 
@@ -83,7 +84,7 @@ function analyze(t, frDecimal) {
     quality = "WAIT"; qualityNote = "⏳ 貼頂，等回調 80–90%";
   } else if (direction === "NEUTRAL") {
     quality = "C"; qualityNote = "無明確訊號";
-  } else if (score >= 8) {
+  } else if (score >= 7) {
     quality = "A";
     qualityNote = direction === "LONG"
       ? (isPulledBack ? "✅ 強動能 + 充分回調" : "✅ 強動能")
@@ -118,6 +119,7 @@ function analyze(t, frDecimal) {
     sl, tp1, tp2, slPct, tp1Pct, tp2Pct, rr1, rr2,
     highRatio, isPulledBack, isChasing,
     fr, frPct,
+    hasFutures: frDecimal !== null,   // false = spot-only, no OI/FR data
   };
 }
 
@@ -165,6 +167,30 @@ const QUALITY = {
   C:    { color:"#4a7a9a", bg:"rgba(74,122,154,0.08)", label:"C" },
   WAIT: { color:"#ff7733", bg:"rgba(255,119,51,0.10)", label:"等" },
 };
+
+// ─── RANGE BAR (inline day-range sparkline, no extra API needed) ──────────────
+// Shows where current price sits within the day's high-low range.
+// Green/red fill from open→close gives instant candle body read.
+function RangeBar({ a }) {
+  const W = 52, H = 10;
+  const rng   = a.high - a.low || a.price * 0.01;
+  const pos   = Math.max(0, Math.min(1, (a.price - a.low) / rng));
+  const openP = Math.max(0, Math.min(1, (a.open  - a.low) / rng));
+  const isUp  = a.price >= a.open;
+  const color = isUp ? "#00e87a" : "#ff3d6b";
+  const bodyX = Math.min(pos, openP) * W;
+  const bodyW = Math.max(1, Math.abs(pos - openP) * W);
+  return (
+    <svg width={W} height={H} style={{ display:"block", marginTop:3 }}>
+      {/* full range track */}
+      <rect x={0} y={4} width={W} height={2} fill="#0e1e2e" rx={1}/>
+      {/* open→close body */}
+      <rect x={bodyX} y={3} width={bodyW} height={4} fill={color} opacity={0.5} rx={1}/>
+      {/* current price dot */}
+      <circle cx={pos * W} cy={5} r={2.5} fill={color}/>
+    </svg>
+  );
+}
 
 // ─── MARKET SENTIMENT BAR ─────────────────────────────────────────────────────
 function SentimentBar({ coins }) {
@@ -833,6 +859,19 @@ export default function SykesScanner() {
           <div style={{ fontSize:9, color:"#1e3a5f", letterSpacing:4, textTransform:"uppercase" }}>Binance · Sykes Method v5 · FR-Enhanced</div>
           <div style={{ fontSize:19, fontWeight:700, color:"#ddeeff", letterSpacing:1.5 }}>永續合約掃描器</div>
         </div>
+        {/* BTC live price */}
+        {(() => {
+          const btc = coins.find(c => c.symbol === "BTCUSDT");
+          if (!btc) return null;
+          const bp = btc._a, isUp = bp.pct >= 0;
+          return (
+            <div style={{ background:"rgba(255,255,255,0.02)", border:"1px solid #0e1e2e", borderRadius:8, padding:"6px 14px", display:"flex", alignItems:"center", gap:10 }}>
+              <span style={{ fontSize:9, color:"#1e3a5f", letterSpacing:1 }}>BTC</span>
+              <span style={{ fontSize:14, fontWeight:700, color:"#ddeeff" }}>${fp(bp.price)}</span>
+              <span style={{ fontSize:11, fontWeight:600, color:isUp?"#00cc66":"#ff4466" }}>{isUp?"+":""}{bp.pct.toFixed(2)}%</span>
+            </div>
+          );
+        })()}
         <div style={{ flex:1 }} />
         <div style={{ display:"flex", alignItems:"center", gap:10 }}>
           {coins.length > 0 && (
@@ -913,8 +952,12 @@ export default function SykesScanner() {
             <div style={{ display:"flex", alignItems:"center", gap:7 }}>
               <span style={{ width:5, height:5, borderRadius:"50%", background:ds.color, display:"inline-block", opacity:a.direction==="NEUTRAL"?0.15:1, flexShrink:0 }} />
               <div>
-                <div style={{ fontSize:12, fontWeight:700, color:"#ddeeff" }}>{base}</div>
+                <div style={{ display:"flex", alignItems:"center", gap:5 }}>
+                  <span style={{ fontSize:12, fontWeight:700, color:"#ddeeff" }}>{base}</span>
+                  {!a.hasFutures && <span style={{ fontSize:7, color:"#3a5a7a", background:"rgba(58,90,122,0.15)", border:"1px solid #1a3050", borderRadius:3, padding:"0 4px", letterSpacing:0.5 }}>現貨</span>}
+                </div>
                 <div style={{ fontSize:9, color:"#1e3a5f" }}>${fp(a.price)}</div>
+                <RangeBar a={a} />
               </div>
             </div>
 
@@ -922,7 +965,7 @@ export default function SykesScanner() {
               {a.pct>=0?"+":""}{a.pct.toFixed(2)}%
             </div>
 
-            <div style={{ fontSize:13, fontWeight:700, color:a.score>=9?"#ffd700":a.score>=6?"#7eb8f7":"#3a5a7a" }}>
+            <div style={{ fontSize:13, fontWeight:700, color:a.score>=7?"#ffd700":a.score>=5?"#7eb8f7":"#3a5a7a" }}>
               {a.score}
             </div>
 
@@ -948,10 +991,16 @@ export default function SykesScanner() {
 
             {/* Funding rate cell */}
             <div>
-              <div style={{ fontSize:10, fontWeight:600, color:frc }}>
-                {a.frPct !== 0 ? `${a.frPct >= 0 ? "+" : ""}${a.frPct.toFixed(3)}%` : "─"}
-              </div>
-              {a.frPct !== 0 && <div style={{ fontSize:8, color:frc, opacity:0.7 }}>{frLabel(a.frPct)}</div>}
+              {a.hasFutures ? (
+                <>
+                  <div style={{ fontSize:10, fontWeight:600, color:frc }}>
+                    {a.frPct !== 0 ? `${a.frPct >= 0 ? "+" : ""}${a.frPct.toFixed(3)}%` : "+0.000%"}
+                  </div>
+                  <div style={{ fontSize:8, color:frc, opacity:0.7 }}>{frLabel(a.frPct)}</div>
+                </>
+              ) : (
+                <div style={{ fontSize:9, color:"#1e3a5f" }}>現貨<br/><span style={{fontSize:8,color:"#1a3050"}}>無合約</span></div>
+              )}
             </div>
 
             <div style={{ display:"flex", gap:4 }} onClick={e=>e.stopPropagation()}>
