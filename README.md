@@ -1,5 +1,7 @@
 # Sykes Scanner — 永續合約訊號掃描器
 
+**🔴 線上 Demo：[sykes-scanner.vercel.app](https://sykes-scanner.vercel.app/)**（即時 Binance 資料，免安裝、免 API Key，點開就能用）
+
 > **English summary:** A React dashboard that scans Binance USDT pairs every 15 seconds and scores them with a 4-factor model (momentum, volume, position in day range, funding-rate sentiment) inspired by Timothy Sykes' trading approach. It classifies LONG / SHORT / WAIT setups, suggests ATR-style SL/TP levels, and shows per-coin detail (72h mini chart, open-interest analysis, ROC, relative strength vs BTC). All data comes from Binance public APIs directly in the browser — no backend, no API keys. **Not investment advice.**
 
 每 15 秒掃描 Binance 全部 USDT 交易對，用四因子模型評分，篩出做多、做空與等回調的候選幣種，並提供點位參考與個幣深度分析。純前端、無後端、不需要 API Key，資料直接來自 Binance 公開 API。
